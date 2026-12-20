@@ -67,8 +67,8 @@ button, select { font: inherit; }
 .order-heading h1 { font-size: clamp(29px, 3.2vw, 43px); font-weight: 690; letter-spacing: -.055em; line-height: 1.12; }
 .order-buyer { display: flex; align-items: center; gap: 8px; margin-top: 11px; color: var(--color-muted); font-size: 14px; }
 
-.scenario-picker { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.scenario-picker label { display: flex; align-items: center; gap: 7px; color: var(--color-muted); }
+.select-field { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.select-field label { display: flex; align-items: center; gap: 7px; color: var(--color-muted); }
 .select-wrap { position: relative; }
 .select-wrap select {
   appearance: none;
@@ -217,7 +217,7 @@ progress::-moz-progress-bar { background: var(--color-accent); border-radius: 99
 .items-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; border-top: 1px solid var(--color-line); padding: 14px 22px; color: var(--color-muted); font-size: 13px; }
 .items-total strong { color: var(--color-ink); font-size: 17px; font-variant-numeric: tabular-nums; }
 
-.buyer-details { margin-top: 16px; }
+.buyer-details { margin-bottom: 16px; }
 .buyer-details summary { display: flex; align-items: center; gap: 12px; min-height: 55px; border-radius: 15px; padding: 12px 21px; list-style: none; cursor: pointer; }
 .buyer-details summary::-webkit-details-marker { display: none; }
 .buyer-details summary:hover { background: var(--color-raised); }
@@ -279,7 +279,7 @@ progress::-moz-progress-bar { background: var(--color-accent); border-radius: 99
   .training-label { font-size: 11px; text-align: right; }
   .dashboard { padding-block: 23px 24px; }
   .order-heading { display: grid; gap: 13px; margin-bottom: 16px; }
-  .scenario-picker { justify-content: space-between; flex-wrap: wrap; padding-top: 2px; }
+  .scenario-picker .select-field { justify-content: space-between; flex-wrap: wrap; padding-top: 2px; }
   .select-wrap { flex: 1 1 178px; }
   .select-wrap select { min-width: 0; }
   .overview { margin-bottom: 17px; }
@@ -303,3 +303,49 @@ progress::-moz-progress-bar { background: var(--color-accent); border-radius: 99
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Request feedback shares the same surfaces and spacing as the loaded order. */
+.loading-order h1, #order-error {
+  margin-bottom: 20px;
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 650;
+}
+
+.skeleton-panel {
+  min-height: 270px;
+  background: linear-gradient(155deg, var(--color-raised), var(--color-panel) 65%);
+}
+.skeleton-panel.skeleton-details { min-height: 55px; }
+.update-message, .request-error { margin-bottom: 16px; }
+.update-message { color: var(--color-muted); font-size: 13px; }
+.request-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-panel);
+  font-size: 14px;
+}
+.request-error button {
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-raised);
+  cursor: pointer;
+}
+.request-error button:hover { border-color: var(--color-accent); }
+
+.site-footer {
+  border-top: 1px solid var(--color-line);
+  padding-block: 16px 21px;
+  color: var(--color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+.site-footer a { border-radius: 3px; text-decoration: underline; text-underline-offset: 3px; }
+.site-footer a:hover { color: var(--color-accent); }

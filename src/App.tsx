@@ -1,56 +1,63 @@
-import { useState } from 'react'
-import { Building2, Layers3 } from 'lucide-react'
+import { Building2, FlaskConical } from 'lucide-react'
 import { BuyerDetails } from './components/BuyerDetails'
 import { InvoiceSummary } from './components/InvoiceSummary'
 import { OrderItems } from './components/OrderItems'
 import { OrderProgress } from './components/OrderProgress'
-import { ScenarioPicker } from './components/ScenarioPicker'
-import { order, scenarios } from './data/scenarios'
-import type { ScenarioId } from './data/scenarios'
-import { processingStages } from './domain/order'
+import { SiteFooter } from './components/layout/SiteFooter'
+import { SiteHeader } from './components/layout/SiteHeader'
+import { OrderSkeleton, RequestError } from './components/ui/RequestFeedback'
+import { SelectField } from './components/ui/SelectField'
 import { summarize } from './domain/totals'
+import { useOrderDashboard } from './hooks/useOrderDashboard'
 
 export default function App() {
-  const [scenarioId, setScenarioId] = useState<ScenarioId>('original')
-  const scenario = scenarios[scenarioId]
-  const summary = summarize(scenario.items)
-  const stage = processingStages.find(({ id }) => id === scenario.stage)
+  const { data, request, failure, retry, selectScenario } = useOrderDashboard()
+  const order = data?.order
+  const scenario = order?.snapshot
+  const summary = scenario && summarize(scenario.items)
+  const requestedId = request?.kind === 'scenario' ? request.id : undefined
+  const activeLabel = data?.options.find(({ id }) => id === scenario?.id)?.label
 
   return (
     <>
-      <a className="skip-link" href="#main">К содержанию</a>
-      <header className="site-header">
-        <div className="frame header-inner">
-          <div className="cabinet-name">
-            <span className="cabinet-icon"><Layers3 size={21} strokeWidth={2.2} aria-hidden="true" /></span>
-            Кабинет покупателя
-          </div>
-          <span className="training-label">Учебные данные</span>
-        </div>
-      </header>
-
+      <SiteHeader />
       <main className="frame dashboard" id="main">
-        <div className="order-heading">
-          <div>
-            <h1>Заявка №{order.number}</h1>
-            <p className="order-buyer"><Building2 size={17} aria-hidden="true" /> {order.payer.name}</p>
-          </div>
-          <ScenarioPicker value={scenarioId} onChange={setScenarioId} />
-        </div>
-
-        <p className="sr-only" role="status">{stage?.label}. Подобрано {summary.matched} из {summary.count}.</p>
-        {scenario.source === 'simulation' && (
-          <p className="simulation-notice">Симуляция этапа обработки. Показаны демонстрационные изменения заявки.</p>
-        )}
-
-        <div className="overview">
-          <OrderProgress stage={scenario.stage} summary={summary} />
-          <InvoiceSummary summary={summary} invoice={scenario.invoice} paymentStatus={scenario.paymentStatus} />
-        </div>
-
-        <OrderItems items={scenario.items} summary={summary} key={scenarioId} />
-        <BuyerDetails />
+        {data && order && scenario && summary ? (
+          <>
+            <div className="order-heading">
+              <div>
+                <h1>Заявка №{order.number}</h1>
+                <p className="order-buyer"><Building2 size={17} aria-hidden="true" /> {order.payer.name}</p>
+              </div>
+              <div className="scenario-picker">
+                <SelectField id="scenario" label="Демо-сценарий" icon={<FlaskConical size={16} aria-hidden="true" />}
+                  value={requestedId ?? scenario.id} options={data.options} onChange={selectScenario} />
+              </div>
+            </div>
+            <p className={requestedId ? 'update-message' : 'sr-only'} role="status">
+              {requestedId ? `Обновляем сценарий. Сейчас показан «${activeLabel}».` : `${activeLabel}. Подобрано ${summary.matched} из ${summary.count}.`}
+            </p>
+            {failure && <RequestError message={failure.message} retry={retry} context={`Сохранён сценарий «${activeLabel}».`} />}
+            <div aria-busy={Boolean(requestedId)}>
+              {scenario.source === 'simulation' && (
+                <p className="simulation-notice">Симуляция этапа обработки. Показаны демонстрационные изменения заявки.</p>
+              )}
+              <div className="overview">
+                <OrderProgress stage={scenario.stage} summary={summary} />
+                <InvoiceSummary summary={summary} invoice={scenario.invoice} paymentStatus={scenario.paymentStatus} />
+              </div>
+              <BuyerDetails payer={order.payer} />
+              <OrderItems items={scenario.items} summary={summary} />
+            </div>
+          </>
+        ) : failure ? (
+          <section aria-labelledby="order-error">
+            <h1 id="order-error">Заявка недоступна</h1>
+            <RequestError message={failure.message} retry={retry} />
+          </section>
+        ) : <OrderSkeleton />}
       </main>
+      <SiteFooter />
     </>
   )
 }

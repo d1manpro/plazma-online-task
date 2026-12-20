@@ -64,7 +64,7 @@ export function InvoiceSummary({ summary, invoice, paymentStatus }: {
           {hasTotal ? formatMoney(amountKopecks) : 'Пока неизвестна'}
         </p>
         {hasTotal && pending > 0 && (
-          <p className="cost-note">Предварительно. Итог изменится, после оценки товаров, которые ещё подбираются.</p>
+          <p className="cost-note">Предварительно. Итог изменится после оценки товаров, которые ещё подбираются.</p>
         )}
         {!hasTotal && <p className="cost-note">Сумма появится после оценки первых позиций.</p>}
       </div>

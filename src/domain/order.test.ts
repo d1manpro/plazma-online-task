@@ -1,10 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import source from '../../docs/order.json'
-import { order, scenarioIds, scenarios } from '../data/scenarios'
+import { createMockFiles } from '../../mock-api/generate'
+import { isOrder, isScenario, isScenarioList } from '../api/validation'
 import { formatMoney, positionCount } from '../utils/format'
 import { processingStages } from './order'
 import type { MatchedItem } from './order'
 import { lineTotal, summarize } from './totals'
+
+const files = createMockFiles(new URL('../../', import.meta.url).href)
+const parse = (path: string): unknown => JSON.parse(files.get(`api/orders/853933/${path}.json`) ?? '')
+const fixtureOrder = parse('order')
+const options = parse('scenarios')
+if (!isOrder(fixtureOrder) || !isScenarioList(options)) throw new Error('Invalid Mock API fixture')
+const order = fixtureOrder
+const scenarioIds = options.map(({ id }) => id)
+function fixture(id: string) {
+  const data = id === 'original' ? order.snapshot : parse(`scenarios/${id}`)
+  if (!isScenario(data)) throw new Error('Invalid scenario fixture')
+  return data
+}
+const scenarios = { original: fixture('original'), offered: fixture('offered'),
+  received: fixture('received'), accepted: fixture('accepted') }
 
 describe('original teaching order', () => {
   it('preserves the buyer identifiers and complete item list', () => {
@@ -36,7 +52,7 @@ describe('original teaching order', () => {
 
 describe('simulations', () => {
   it('walks through the processing stages in order', () => {
-    expect(scenarioIds.map((id) => scenarios[id].stage)).toEqual(processingStages.map(({ id }) => id))
+    expect(scenarioIds.map((id) => fixture(id).stage)).toEqual(processingStages.map(({ id }) => id))
   })
 
   it.each(['received', 'accepted'] as const)('has no available prices or invoice at stage %s', (stage) => {

@@ -58,8 +58,31 @@ export type Invoice =
 
 export type PaymentStatus = 'not-due' | 'unpaid' | 'paid'
 
-export interface Scenario {
+export interface Payer {
+  readonly name: string
+  readonly inn: string
+  readonly kpp: string
+  readonly address: string
+  readonly email: string
+  readonly isFictional: boolean
+  readonly note: string
+}
+
+export const originalScenarioId = 'original'
+
+export interface ScenarioOption {
+  readonly id: string
   readonly label: string
+}
+
+export interface Order {
+  readonly number: string
+  readonly payer: Payer
+  readonly snapshot: Scenario
+}
+
+export interface Scenario {
+  readonly id: string
   readonly stage: Stage
   readonly source: 'original' | 'simulation'
   readonly items: readonly OrderItem[]
