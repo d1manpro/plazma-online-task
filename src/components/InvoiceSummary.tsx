@@ -3,6 +3,7 @@ import { invoiceDownloadUrl } from '../domain/order'
 import type { PaymentStatus, Scenario } from '../domain/order'
 import type { OrderSummary } from '../domain/totals'
 import { formatMoney } from '../utils/format'
+import { MissingValue } from './ui/MissingValue'
 
 const paymentLabels = {
   'not-due': { label: 'После подбора товаров', icon: CircleMinus },
@@ -21,8 +22,8 @@ export function InvoiceSummary({ summary, scenario }: { summary: OrderSummary; s
     <section className="panel finance-panel" aria-labelledby="finance-heading">
       <div>
         <h2 id="finance-heading">{heading}</h2>
-        <p className={amountKopecks === null ? 'cost-value no-cost' : 'cost-value'}>
-          {amountKopecks === null ? 'Пока неизвестна' : formatMoney(amountKopecks)}
+        <p className="cost-value">
+          {amountKopecks === null ? <MissingValue /> : formatMoney(amountKopecks)}
         </p>
       </div>
       <div className="invoice-block">

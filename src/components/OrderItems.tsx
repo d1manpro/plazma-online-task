@@ -4,7 +4,8 @@ import { Check, Clock3, Minus, PackageSearch } from 'lucide-react'
 import type { OrderItem } from '../domain/order'
 import { filterItems, itemSorts, sortItems } from '../domain/itemView'
 import type { ItemFilter, ItemSort } from '../domain/itemView'
-import { SelectField } from './ui/SelectField'
+import { Dropdown } from './ui/Dropdown'
+import { MissingValue } from './ui/MissingValue'
 import { lineTotal } from '../domain/totals'
 import type { OrderSummary } from '../domain/totals'
 import { formatMoney, positionCount } from '../utils/format'
@@ -32,9 +33,8 @@ function ItemRow({ item }: { item: OrderItem }) {
           <StatusIcon size={13} aria-hidden="true" />
           {label}
         </span>
-        {matched && <span className="item-name">{item.supplierName}</span>}
-        {item.status === 'pending' && <span className="item-name">Предложение ещё не сформировано</span>}
-        {matched && item.supplierSku && <span className="item-sku">Арт. {item.supplierSku}</span>}
+        <span className="item-name">{matched ? item.supplierName : <MissingValue />}</span>
+        {matched && <span className="item-sku">Арт. {item.supplierSku ?? <MissingValue />}</span>}
       </td>
       <td className="item-quantity" role="cell">
         <span className="mobile-label" aria-hidden="true">Количество</span>
@@ -42,15 +42,15 @@ function ItemRow({ item }: { item: OrderItem }) {
       </td>
       <td className="item-price" role="cell">
         <span className="mobile-label" aria-hidden="true">Цена за ед.</span>
-        {matched ? formatMoney(item.unitPriceKopecks) : <span className="muted">{item.status === 'unmatched' ? 'Нет цены' : 'Неизвестна'}</span>}
+        {matched ? formatMoney(item.unitPriceKopecks) : <MissingValue />}
       </td>
       <td className="item-sum" role="cell">
         <span className="mobile-label" aria-hidden="true">Сумма</span>
-        {sum !== null ? formatMoney(sum) : <span className="muted">Не входит в итог</span>}
+        {sum !== null ? formatMoney(sum) : <MissingValue />}
       </td>
       <td className="item-shipping" role="cell">
         <span className="mobile-label" aria-hidden="true">Отгрузка</span>
-        {matched && item.shippingEta ? item.shippingEta : 'Не определена'}
+        {matched && item.shippingEta ? item.shippingEta : <MissingValue />}
       </td>
     </tr>
   )
@@ -60,14 +60,12 @@ const filters = [
   { id: 'all', label: 'Все' },
   { id: 'matched', label: 'Подобраны' },
   { id: 'pending', label: 'В подборе' },
-  { id: 'unmatched', label: 'Не подобраны' },
 ] as const
 
 const emptyStates: Record<ItemFilter, string> = {
   all: 'В заявке нет позиций.',
   matched: 'Подобранных товаров пока нет.',
   pending: 'Нет позиций в подборе.',
-  unmatched: 'Нет позиций со статусом «Не подобрана».',
 }
 
 function transitionItems(update: () => void) {
@@ -84,7 +82,7 @@ export function OrderItems({ items, summary }: { items: readonly OrderItem[]; su
   const [filter, setFilter] = useState<ItemFilter>('all')
   const [sort, setSort] = useState<ItemSort>('original')
   const visible = sortItems(filterItems(items, filter), sort)
-  const counts = { ...summary, all: summary.count }
+  const counts = { all: summary.count, matched: summary.matched, pending: summary.pending }
 
   return (
     <section className="panel items-panel" aria-labelledby="items-heading" id="items">
@@ -99,7 +97,7 @@ export function OrderItems({ items, summary }: { items: readonly OrderItem[]; su
               </button>
             ))}
           </div>
-          <SelectField id="item-sort" label="Сортировка" value={sort} options={itemSorts} onChange={(value) => {
+          <Dropdown id="item-sort" label="Сортировка" value={sort} options={itemSorts} onChange={(value) => {
             const option = itemSorts.find(({ id }) => id === value)
             if (option && option.id !== sort) transitionItems(() => setSort(option.id))
           }} />

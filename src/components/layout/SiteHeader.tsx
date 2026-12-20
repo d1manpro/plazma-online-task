@@ -1,6 +1,6 @@
 import { Layers3 } from 'lucide-react'
 import type { ScenarioOption } from '../../domain/order'
-import { SelectField } from '../ui/SelectField'
+import { Dropdown } from '../ui/Dropdown'
 
 export function SiteHeader({ options, scenarioId, onScenarioChange }: {
   options?: readonly ScenarioOption[]
@@ -17,8 +17,8 @@ export function SiteHeader({ options, scenarioId, onScenarioChange }: {
             Кабинет покупателя
           </div>
           <div className="scenario-picker">
-            <SelectField id="scenario" label="Демо-сценарий" value={scenarioId ?? ''}
-              disabled={!options} options={options ?? [{ id: '', label: '—' }]} onChange={onScenarioChange} />
+            <Dropdown id="scenario" label="Демо-сценарий" value={scenarioId ?? ''}
+              disabled={!options} options={options ?? []} onChange={onScenarioChange} />
           </div>
         </div>
       </header>
