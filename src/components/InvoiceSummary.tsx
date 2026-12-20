@@ -11,36 +11,36 @@ const paymentLabels = {
 } satisfies Record<PaymentStatus, { label: string; icon: typeof Clock3 }>
 
 function InvoiceDocument({ invoice, matched }: { invoice: Invoice; matched: number }) {
-  if (invoice.state === 'available') {
-    return (
-      <>
-        <div className="invoice-document">
-          <FileText size={22} aria-hidden="true" />
-          <div>
-            <p className="document-title">Счёт № {invoice.number}</p>
-            <p className="muted text-xs">{positionCount(matched)} · {formatMoney(invoice.amountKopecks)}</p>
-          </div>
-        </div>
-        <a className="download-button" href={invoiceUrl} download={invoice.filename}>
-          <Download size={18} aria-hidden="true" /> Скачать счёт PDF
-        </a>
-        <p className="invoice-warning">Учебный счёт. Не предназначен для оплаты.</p>
-      </>
-    )
-  }
+  const available = invoice.state === 'available'
+  const title = available ? `Счёт № ${invoice.number}`
+    : invoice.state === 'preparing' ? 'Счёт готовится' : 'Счёт пока не выставлен'
 
   return (
-    <div className="invoice-document">
-      <FileText size={22} aria-hidden="true" />
-      <div>
-        <p className="document-title">{invoice.state === 'preparing' ? 'Счёт готовится' : 'Счёт пока не выставлен'}</p>
-        <p className="muted text-xs">
-          {invoice.state === 'preparing'
-            ? 'PDF будет доступен после оформления.'
-            : 'PDF появится после выставления счёта.'}
-        </p>
+    <>
+      <div className="invoice-document">
+        <FileText size={22} aria-hidden="true" />
+        <div>
+          <p className="document-title">{title}</p>
+          {available && <p className="muted text-xs">{positionCount(matched)} · {formatMoney(invoice.amountKopecks)}</p>}
+        </div>
       </div>
-    </div>
+      <div className="invoice-action">
+        {available ? (
+          <>
+            <a className="download-button" href={invoiceUrl} download={invoice.filename}>
+              <Download size={18} aria-hidden="true" /> Скачать счёт PDF
+            </a>
+            <p className="invoice-warning">Учебный счёт. Не предназначен для оплаты.</p>
+          </>
+        ) : (
+          <p className="muted text-xs">
+            {invoice.state === 'preparing'
+              ? 'PDF будет доступен после оформления.'
+              : 'PDF появится после выставления счёта.'}
+          </p>
+        )}
+      </div>
+    </>
   )
 }
 
@@ -63,10 +63,11 @@ export function InvoiceSummary({ summary, invoice, paymentStatus }: {
         <p className={hasTotal ? 'cost-value' : 'cost-value no-cost'}>
           {hasTotal ? formatMoney(amountKopecks) : 'Пока неизвестна'}
         </p>
-        {hasTotal && pending > 0 && (
-          <p className="cost-note">Предварительно. Итог изменится после оценки товаров, которые ещё подбираются.</p>
-        )}
-        {!hasTotal && <p className="cost-note">Сумма появится после оценки первых позиций.</p>}
+        <p className="cost-note">
+          {hasTotal
+            ? pending > 0 && 'Предварительно. Итог изменится после оценки товаров, которые ещё подбираются.'
+            : 'Сумма появится после оценки первых позиций.'}
+        </p>
       </div>
 
       <div className="invoice-block">

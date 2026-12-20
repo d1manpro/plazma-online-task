@@ -1,19 +1,18 @@
 import { ChevronDown } from 'lucide-react'
-import type { ReactNode } from 'react'
 
-export function SelectField({ id, label, value, options, onChange, icon }: {
+export function SelectField({ id, label, value, options, onChange, disabled }: {
   id: string
   label: string
   value: string
   options: readonly { id: string; label: string }[]
   onChange: (value: string) => void
-  icon?: ReactNode
+  disabled?: boolean
 }) {
   return (
     <div className="select-field">
-      <label htmlFor={id}>{icon}{label}</label>
+      <label htmlFor={id}>{label}</label>
       <div className="select-wrap">
-        <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+        <select id={id} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
           {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
         </select>
         <ChevronDown size={16} aria-hidden="true" />

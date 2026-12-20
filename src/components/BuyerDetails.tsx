@@ -18,7 +18,6 @@ export function BuyerDetails({ payer }: { payer: Payer }) {
           <div><dt>Адрес</dt><dd>{payer.address}</dd></div>
           <div><dt>Электронная почта</dt><dd>{payer.email}</dd></div>
         </dl>
-        <p>{payer.note}</p>
       </div>
     </details>
   )

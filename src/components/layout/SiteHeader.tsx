@@ -1,6 +1,12 @@
 import { Layers3 } from 'lucide-react'
+import type { ScenarioOption } from '../../domain/order'
+import { SelectField } from '../ui/SelectField'
 
-export function SiteHeader() {
+export function SiteHeader({ options, scenarioId, onScenarioChange }: {
+  options?: readonly ScenarioOption[]
+  scenarioId?: string
+  onScenarioChange: (id: string) => void
+}) {
   return (
     <>
       <a className="skip-link" href="#main">К содержанию</a>
@@ -10,7 +16,10 @@ export function SiteHeader() {
             <span className="cabinet-icon"><Layers3 size={21} strokeWidth={2.2} aria-hidden="true" /></span>
             Кабинет покупателя
           </div>
-          <span className="training-label">Учебные данные</span>
+          <div className="scenario-picker">
+            <SelectField id="scenario" label="Демо-сценарий" value={scenarioId ?? ''}
+              disabled={!options} options={options ?? [{ id: '', label: '—' }]} onChange={onScenarioChange} />
+          </div>
         </div>
       </header>
     </>
