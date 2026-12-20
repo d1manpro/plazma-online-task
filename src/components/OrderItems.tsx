@@ -23,7 +23,7 @@ function ItemRow({ item }: { item: OrderItem }) {
         <span className="mobile-label" aria-hidden="true">Предложение поставщика</span>
         <span className={'item-status ' + item.status}>
           {matched ? <Check size={13} aria-hidden="true" /> : <Clock3 size={13} aria-hidden="true" />}
-          {matched ? 'Подобрано' : 'Ожидает подбора'}
+          {matched ? 'Подобрано' : 'В подборе'}
         </span>
         <span className="item-name">{matched ? item.supplierName : 'Предложение ещё не сформировано'}</span>
         {matched && item.supplierSku && <span className="item-sku">Арт. {item.supplierSku}</span>}

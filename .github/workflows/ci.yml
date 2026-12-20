@@ -25,7 +25,8 @@ jobs:
       - run: npm run build
       - name: Verify Mock API build files
         run: |
-          for file in order scenarios scenarios/received scenarios/accepted scenarios/offered; do
+          for file in order scenarios scenarios/created scenarios/in_progress scenarios/awaiting_payment scenarios/completed; do
             test -s "dist/api/orders/853933/$file.json" || exit 1
           done
+          test -s dist/documents/invoice-full.pdf
       - run: docker compose build

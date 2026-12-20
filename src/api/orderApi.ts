@@ -1,6 +1,5 @@
-import { originalScenarioId } from '../domain/order'
 import type { Order, Scenario } from '../domain/order'
-import { isOrder, isScenario, isScenarioId, isScenarioList } from './validation'
+import { isOrder, isScenario, isStage, isScenarioList } from './validation'
 
 const orderNumber = '853933'
 const endpoint = (resource: string) => `/api/orders/${orderNumber}/${resource}.json`
@@ -49,7 +48,6 @@ export function getScenarioOptions(signal: AbortSignal) {
 }
 
 export async function getScenario(id: string, signal: AbortSignal): Promise<Scenario> {
-  if (!isScenarioId(id)) throw new OrderApiError('not-found')
-  if (id === originalScenarioId) return (await getOrder(signal)).snapshot
-  return get(`scenarios/${id}`, (value): value is Scenario => isScenario(value) && value.id === id, signal)
+  if (!isStage(id)) throw new OrderApiError('not-found')
+  return get(`scenarios/${id}`, (value): value is Scenario => isScenario(value) && value.stage === id, signal)
 }

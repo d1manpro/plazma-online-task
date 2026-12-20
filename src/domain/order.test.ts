@@ -1,75 +1,72 @@
 import { describe, expect, it } from 'vitest'
 import source from '../../docs/order.json'
-import { createMockFiles } from '../../mock-api/generate'
-import { isOrder, isScenario, isScenarioList } from '../api/validation'
+import { createMockData, createMockFiles } from '../../mock-api/generate'
+import { renderInvoice } from '../../mock-api/invoice'
+import { isScenario, isScenarioList } from '../api/validation'
 import { formatMoney, positionCount } from '../utils/format'
-import { processingStages } from './order'
+import { defaultStage, fullInvoicePath, invoiceDownloadUrl, processingStages, stageState } from './order'
 import type { MatchedItem } from './order'
 import { lineTotal, summarize } from './totals'
 
-const files = createMockFiles(new URL('../../', import.meta.url).href)
-const parse = (path: string): unknown => JSON.parse(files.get(`api/orders/853933/${path}.json`) ?? '')
-const fixtureOrder = parse('order')
-const options = parse('scenarios')
-if (!isOrder(fixtureOrder) || !isScenarioList(options)) throw new Error('Invalid Mock API fixture')
-const order = fixtureOrder
-const scenarioIds = options.map(({ id }) => id)
-function fixture(id: string) {
-  const data = id === 'original' ? order.snapshot : parse(`scenarios/${id}`)
-  if (!isScenario(data)) throw new Error('Invalid scenario fixture')
-  return data
-}
-const scenarios = { original: fixture('original'), offered: fixture('offered'),
-  received: fixture('received'), accepted: fixture('accepted') }
+const data = createMockData(new URL('../../', import.meta.url).href)
+const { order, scenarios } = data
+const stages = processingStages.map(({ id }) => id)
 
-describe('original teaching order', () => {
-  it('preserves the buyer identifiers and complete item list', () => {
+describe('order lifecycle', () => {
+  it('uses the four sequential stages with the teaching data shown by default', () => {
+    expect(stages).toEqual(['created', 'in_progress', 'awaiting_payment', 'completed'])
+    expect(defaultStage).toBe('in_progress')
+    const files = createMockFiles(data)
+    expect(isScenarioList(JSON.parse(files.get('api/orders/853933/scenarios.json') ?? 'null'))).toBe(true)
+    expect([...files.keys()]).toEqual(['api/orders/853933/order.json', 'api/orders/853933/scenarios.json',
+      ...stages.map((id) => `api/orders/853933/scenarios/${id}.json`)])
+    for (const stage of stages) expect(isScenario(scenarios[stage])).toBe(true)
+  })
+
+  it('moves the current stage forward and shows four checks when completed', () => {
+    expect(stages.map((stage) => stages.map((entry) => stageState(stage, entry)))).toEqual([
+      ['current', 'future', 'future', 'future'],
+      ['done', 'current', 'future', 'future'],
+      ['done', 'done', 'current', 'future'],
+      ['done', 'done', 'done', 'done'],
+    ])
+  })
+
+  it('keeps the original requests and buyer without prices before processing', () => {
     expect(order.number).toBe('853933')
     expect(order.payer.inn).toBe('0000000000')
     expect(order.payer.kpp).toBe('000000000')
-    expect(scenarios.original.items.map(({ id, clientName, quantity, unit }) => ({ id, clientName, quantity, unit })))
+    expect(scenarios.created.items.map(({ id, clientName, quantity, unit }) => ({ id, clientName, quantity, unit })))
       .toEqual(source.items.map(({ id, clientName, quantity, unit }) => ({ id, clientName, quantity, unit })))
+    expect(summarize(scenarios.created.items)).toEqual({ count: 10, matched: 0, pending: 10, amountKopecks: null })
   })
 
-  it('calculates the original total and progress from item prices and quantities', () => {
-    expect(summarize(scenarios.original.items)).toEqual({
-      count: 10, matched: 9, pending: 1, amountKopecks: 13_178_600,
+  it('preserves the preliminary original total and keeps the pending item unpriced', () => {
+    const { items } = scenarios.in_progress
+    expect(summarize(items)).toEqual({ count: 10, matched: 9, pending: 1, amountKopecks: 13_178_600 })
+    expect(items.map(lineTotal)).toEqual(source.items.map((row) => row.lineTotalKopecks))
+    expect(items.find(({ status }) => status === 'pending')).toEqual({
+      id: 10, clientName: 'Тройник DN160/110 45°', quantity: 4, unit: 'шт.', status: 'pending',
     })
-    expect(scenarios.original.items.map(lineTotal)).toEqual(source.items.map((row) => row.lineTotalKopecks))
   })
 
-  it('preserves the pending item and exposes the invoice during matching', () => {
-    const original = scenarios.original
-    const pending = original.items.find(({ status }) => status === 'pending')
-    expect(pending).toEqual({ id: 10, clientName: 'Тройник DN160/110 45°', quantity: 4, unit: 'шт.', status: 'pending' })
-    expect(original.stage).toBe('matching')
-    expect(original.invoice).toMatchObject({
-      state: 'available', number: 'DEMO-853933', filename: 'invoice-demo.pdf', amountKopecks: 13_178_600,
-    })
-    expect(original.paymentStatus).toBe('unpaid')
-  })
-})
-
-describe('simulations', () => {
-  it('walks through the processing stages in order', () => {
-    expect(scenarioIds.map((id) => fixture(id).stage)).toEqual(processingStages.map(({ id }) => id))
+  it('keeps the invoice and composition unchanged after payment', () => {
+    const { awaiting_payment: awaiting, completed } = scenarios
+    expect(summarize(awaiting.items)).toEqual({ count: 10, matched: 10, pending: 0, amountKopecks: 13_758_600 })
+    expect(awaiting.invoice).toEqual({ state: 'issued', number: 'DEMO-853933-FULL', amountKopecks: 13_758_600 })
+    expect(completed.invoice).toEqual(awaiting.invoice)
+    expect(completed.items).toEqual(awaiting.items)
+    expect(stages.map((stage) => scenarios[stage].paymentStatus)).toEqual(['not-due', 'not-due', 'unpaid', 'paid'])
+    expect(stages.map((stage) => scenarios[stage].invoice.state)).toEqual(['not-issued', 'not-issued', 'issued', 'issued'])
+    expect(stages.map((stage) => invoiceDownloadUrl(stage, scenarios[stage].invoice)))
+      .toEqual([undefined, undefined, fullInvoicePath, undefined])
   })
 
-  it.each(['received', 'accepted'] as const)('has no available prices or invoice at stage %s', (stage) => {
-    const scenario = scenarios[stage]
-    expect(summarize(scenario.items)).toEqual({ count: 10, matched: 0, pending: 10, amountKopecks: null })
-    expect(scenario.items.every((item) => lineTotal(item) === null)).toBe(true)
-    expect(scenario.invoice.state).toBe('not-issued')
-    expect(scenario.paymentStatus).toBe('not-due')
-  })
-
-  it('includes the synthetic offer and withholds the original invoice for the changed amount', () => {
-    expect(summarize(scenarios.offered.items)).toEqual({
-      count: 10, matched: 10, pending: 0, amountKopecks: 13_758_600,
-    })
-    expect(scenarios.offered.source).toBe('simulation')
-    expect(scenarios.offered.invoice.state).toBe('preparing')
-    expect(scenarios.offered.paymentStatus).toBe('not-due')
+  it('renders a deterministic separate PDF for the issued invoice', async () => {
+    const { invoice, items } = scenarios.awaiting_payment
+    const pdf = await renderInvoice(order, invoice, items)
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
+    expect(pdf).toEqual(await renderInvoice(order, invoice, items))
   })
 })
 

@@ -12,14 +12,14 @@ import { useOrderDashboard } from './hooks/useOrderDashboard'
 export default function App() {
   const { data, request, failure, retry, selectScenario } = useOrderDashboard()
   const order = data?.order
-  const scenario = order?.snapshot
+  const scenario = data?.snapshot
   const summary = scenario && summarize(scenario.items)
   const requestedId = request?.kind === 'scenario' ? request.id : undefined
-  const activeLabel = data?.options.find(({ id }) => id === scenario?.id)?.label
+  const activeLabel = data?.options.find(({ id }) => id === scenario?.stage)?.label
 
   return (
     <>
-      <SiteHeader options={data?.options} scenarioId={requestedId ?? scenario?.id} onScenarioChange={selectScenario} />
+      <SiteHeader options={data?.options} scenarioId={requestedId ?? scenario?.stage} onScenarioChange={selectScenario} />
       <main className="frame dashboard" id="main">
         {data && order && scenario && summary ? (
           <>
@@ -36,7 +36,7 @@ export default function App() {
             <div aria-busy={Boolean(requestedId)}>
               <div className="overview">
                 <OrderProgress stage={scenario.stage} summary={summary} />
-                <InvoiceSummary summary={summary} invoice={scenario.invoice} paymentStatus={scenario.paymentStatus} />
+                <InvoiceSummary summary={summary} scenario={scenario} />
               </div>
               <BuyerDetails payer={order.payer} />
               <OrderItems items={scenario.items} summary={summary} />

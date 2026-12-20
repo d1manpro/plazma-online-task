@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { originalScenarioId } from '../src/domain/order.ts'
-import type { Order, OrderItem, RequestedItem, PendingItem, Scenario, ScenarioOption } from '../src/domain/order.ts'
+import { processingStages } from '../src/domain/order.ts'
+import type { Order, OrderItem, RequestedItem, PendingItem, Scenario, Stage } from '../src/domain/order.ts'
 import { lineTotal, summarize } from '../src/domain/totals.ts'
 
 type Source = typeof import('../docs/order.json')
@@ -9,7 +9,7 @@ function pendingItem({ id, clientName, quantity, unit }: RequestedItem): Pending
   return { id, clientName, quantity, unit, status: 'pending' }
 }
 
-export function createMockFiles(root: string) {
+export function createMockData(root: string) {
   const source: Source = JSON.parse(readFileSync(new URL('docs/order.json', root), 'utf8'))
   const items = source.items.map((row): OrderItem => {
     const request = pendingItem(row)
@@ -28,46 +28,31 @@ export function createMockFiles(root: string) {
     throw new Error('Teaching data and invoice metadata disagree')
   }
 
-  const original: Scenario = {
-    id: originalScenarioId,
-    stage: 'matching',
-    source: 'original',
-    items,
-    invoice: {
-      state: 'available', number: source.invoice.number, filename: source.invoice.filename, amountKopecks,
-    },
-    paymentStatus: source.paymentStatus,
-  }
-  const simulations = {
-    received: {
-      id: 'received', stage: 'received', source: 'simulation', items: items.map(pendingItem),
-      invoice: { state: 'not-issued' }, paymentStatus: 'not-due',
-    },
-    accepted: {
-      id: 'accepted', stage: 'accepted', source: 'simulation', items: items.map(pendingItem),
-      invoice: { state: 'not-issued' }, paymentStatus: 'not-due',
-    },
-    offered: {
-      id: 'offered', stage: 'offered', source: 'simulation',
-      items: items.map((item): OrderItem => item.status === 'matched' ? item : {
-        ...item, status: 'matched', supplierName: 'Тройник ПВХ переходной DN160/110, 45°',
-        supplierSku: 'SIM-010', unitPriceKopecks: 145000, shippingEta: '5–7 рабочих дней после оплаты',
-      }),
-      invoice: { state: 'preparing' }, paymentStatus: 'not-due',
-    },
-  } satisfies Record<string, Scenario>
-  const options: ScenarioOption[] = [
-    { id: 'received', label: 'Заявка получена' },
-    { id: 'accepted', label: 'Принята в работу' },
-    { id: originalScenarioId, label: 'Исходная заявка' },
-    { id: 'offered', label: 'Предложение готово' },
-  ]
-  const order: Order = { number: source.number, payer: source.payer, snapshot: original }
+  const fullItems = items.map((item) => item.status === 'matched' ? item : ({
+    ...item, status: 'matched',
+    supplierName: 'Тройник ПВХ переходной DN160/110, 45°',
+    supplierSku: 'SIM-010', unitPriceKopecks: 145000, shippingEta: '5–7 рабочих дней после оплаты',
+  } as const))
+  const { amountKopecks: fullAmount } = summarize(fullItems)
+  if (fullAmount === null) throw new Error('Missing full proposal amount')
+  const invoice = { state: 'issued', number: `${source.invoice.number}-FULL`, amountKopecks: fullAmount } as const
+  const awaitingPayment = { stage: 'awaiting_payment', items: fullItems, invoice, paymentStatus: 'unpaid' } as const
+  const scenarios = {
+    created: { stage: 'created', items: items.map(pendingItem), invoice: { state: 'not-issued' }, paymentStatus: 'not-due' },
+    in_progress: { stage: 'in_progress', items, invoice: { state: 'not-issued' }, paymentStatus: 'not-due' },
+    awaiting_payment: awaitingPayment,
+    completed: { ...awaitingPayment, stage: 'completed', paymentStatus: 'paid' },
+  } satisfies Record<Stage, Scenario>
+  const order: Order = { number: source.number, payer: source.payer }
+  return { order, scenarios }
+}
+
+export function createMockFiles({ order, scenarios }: ReturnType<typeof createMockData>) {
+  const base = `api/orders/${order.number}`
   const files = new Map<string, string>()
-  const base = `api/orders/${source.number}`
   const add = (path: string, value: unknown) => files.set(`${base}/${path}.json`, JSON.stringify(value, null, 2) + '\n')
   add('order', order)
-  add('scenarios', options)
-  for (const snapshot of Object.values(simulations)) add(`scenarios/${snapshot.id}`, snapshot)
+  add('scenarios', processingStages)
+  for (const { id } of processingStages) add(`scenarios/${id}`, scenarios[id])
   return files
 }

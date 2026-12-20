@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createMockFiles } from '../../mock-api/generate'
+import { createMockData, createMockFiles } from '../../mock-api/generate'
 import { getOrder, getScenario, getScenarioOptions } from './orderApi'
 
-const files = createMockFiles(new URL('../../', import.meta.url).href)
+const files = createMockFiles(createMockData(new URL('../../', import.meta.url).href))
 const signal = new AbortController().signal
 const source = () => files.get('api/orders/853933/order.json') ?? ''
 const mock = (body: string, status = 200) =>
@@ -17,20 +17,19 @@ describe('order API', () => {
     expect(fetch).toHaveBeenCalledWith('/api/orders/853933/order.json', expect.objectContaining({ signal, cache: 'no-store' }))
   })
 
-  it('loads options and falls back to the original endpoint for the original scenario', async () => {
+  it('loads options in lifecycle order', async () => {
     mock(files.get('api/orders/853933/scenarios.json') ?? '')
-    expect((await getScenarioOptions(signal)).map(({ id }) => id)).toEqual(['received', 'accepted', 'original', 'offered'])
-    mock(source())
-    expect(await getScenario('original', signal)).toMatchObject({ id: 'original' })
+    expect((await getScenarioOptions(signal)).map(({ id }) => id))
+      .toEqual(['created', 'in_progress', 'awaiting_payment', 'completed'])
   })
 
-  it('requests a simulation and rejects a different valid snapshot', async () => {
-    const received = files.get('api/orders/853933/scenarios/received.json') ?? ''
-    mock(received)
-    expect(await getScenario('received', signal)).toMatchObject({ stage: 'received' })
-    expect(fetch).toHaveBeenCalledWith('/api/orders/853933/scenarios/received.json', expect.anything())
-    mock(received)
-    await expect(getScenario('accepted', signal)).rejects.toMatchObject({ kind: 'schema' })
+  it('requests a scenario and rejects a different valid snapshot', async () => {
+    const created = files.get('api/orders/853933/scenarios/created.json') ?? ''
+    mock(created)
+    expect(await getScenario('created', signal)).toMatchObject({ stage: 'created' })
+    expect(fetch).toHaveBeenCalledWith('/api/orders/853933/scenarios/created.json', expect.anything())
+    mock(created)
+    await expect(getScenario('in_progress', signal)).rejects.toMatchObject({ kind: 'schema' })
   })
 
   it.each([[404, 'not-found'], [500, 'http']] as const)('reports HTTP %s', async (status, kind) => {
@@ -54,18 +53,27 @@ describe('order API', () => {
     await expect(getOrder(signal)).rejects.toMatchObject({ kind: 'json' })
   })
 
-  it.each(['payer', 'amount', 'quantity', 'duplicate'])('rejects invalid %s in the order', async (field) => {
+  it('rejects invalid payer identifiers', async () => {
     const data = JSON.parse(source())
-    if (field === 'payer') data.payer.inn = 0
-    if (field === 'amount') data.snapshot.invoice.amountKopecks += 1
-    if (field === 'quantity') data.snapshot.items[0].quantity = 0.5
-    if (field === 'duplicate') data.snapshot.items.push(data.snapshot.items[0])
+    data.payer.inn = 0
     mock(JSON.stringify(data))
     await expect(getOrder(signal)).rejects.toMatchObject({ kind: 'schema' })
   })
 
-  it('rejects a scenario list without the original option', async () => {
-    mock('[{"id":"received","label":"Получена"}]')
+  it.each(['amount', 'quantity', 'duplicate', 'payment', 'invoice'])('rejects invalid %s in the snapshot', async (field) => {
+    const data = JSON.parse(files.get('api/orders/853933/scenarios/awaiting_payment.json') ?? '')
+    if (field === 'amount') data.invoice.amountKopecks += 1
+    if (field === 'quantity') data.items[0].quantity = 0.5
+    if (field === 'duplicate') data.items.push(data.items[0])
+    if (field === 'payment') data.paymentStatus = 'paid'
+    if (field === 'invoice') data.invoice = { state: 'not-issued' }
+    mock(JSON.stringify(data))
+    await expect(getScenario('awaiting_payment', signal)).rejects.toMatchObject({ kind: 'schema' })
+  })
+
+  it('rejects obsolete scenario ids and incomplete scenario lists', async () => {
+    mock('[{"id":"created","label":"Создана"}]')
     await expect(getScenarioOptions(signal)).rejects.toMatchObject({ kind: 'schema' })
+    await expect(getScenario('original', signal)).rejects.toMatchObject({ kind: 'not-found' })
   })
 })

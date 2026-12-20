@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { getOrder, getScenario, getScenarioOptions, OrderApiError } from '../api/orderApi'
-import type { Order, ScenarioOption } from '../domain/order'
+import { defaultStage } from '../domain/order'
+import type { Order, Scenario, ScenarioOption } from '../domain/order'
 
 type Request = { kind: 'initial' } | { kind: 'scenario'; id: string }
-interface DashboardData { order: Order; options: ScenarioOption[] }
+interface DashboardData { order: Order; snapshot: Scenario; options: ScenarioOption[] }
 interface State {
   data: DashboardData | null
   request: Request | null
@@ -26,12 +27,12 @@ export function useOrderDashboard() {
     async function load(target: Request) {
       try {
         if (target.kind === 'initial') {
-          const [order, options] = await Promise.all([getOrder(signal), getScenarioOptions(signal)])
-          settle(() => ({ data: { order, options }, request: null, failure: null }))
+          const [order, snapshot, options] = await Promise.all([getOrder(signal), getScenario(defaultStage, signal), getScenarioOptions(signal)])
+          settle(() => ({ data: { order, snapshot, options }, request: null, failure: null }))
         } else {
           const snapshot = await getScenario(target.id, signal)
           settle((previous) => ({
-            data: previous.data && { ...previous.data, order: { ...previous.data.order, snapshot } },
+            data: previous.data && { ...previous.data, snapshot },
             request: null,
             failure: null,
           }))
@@ -51,7 +52,7 @@ export function useOrderDashboard() {
       if (!previous.data?.options.some((option) => option.id === id)) return previous
       return {
         ...previous,
-        request: id === previous.data.order.snapshot.id ? null : { kind: 'scenario', id },
+        request: { kind: 'scenario', id },
         failure: null,
       }
     })

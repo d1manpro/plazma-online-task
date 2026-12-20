@@ -1,83 +1,49 @@
 import { CircleCheck, CircleMinus, Clock3, Download, FileText } from 'lucide-react'
-import invoiceUrl from '../../docs/invoice-demo.pdf?url&no-inline'
-import type { Invoice, PaymentStatus } from '../domain/order'
+import { invoiceDownloadUrl } from '../domain/order'
+import type { PaymentStatus, Scenario } from '../domain/order'
 import type { OrderSummary } from '../domain/totals'
-import { formatMoney, positionCount } from '../utils/format'
+import { formatMoney } from '../utils/format'
 
 const paymentLabels = {
   'not-due': { label: 'Не ожидается', icon: CircleMinus },
-  unpaid: { label: 'Не оплачено', icon: Clock3 },
+  unpaid: { label: 'Ожидает оплаты', icon: Clock3 },
   paid: { label: 'Оплачено', icon: CircleCheck },
 } satisfies Record<PaymentStatus, { label: string; icon: typeof Clock3 }>
 
-function InvoiceDocument({ invoice, matched }: { invoice: Invoice; matched: number }) {
-  const available = invoice.state === 'available'
-  const title = available ? `Счёт № ${invoice.number}`
-    : invoice.state === 'preparing' ? 'Счёт готовится' : 'Счёт пока не выставлен'
-
-  return (
-    <>
-      <div className="invoice-document">
-        <FileText size={22} aria-hidden="true" />
-        <div>
-          <p className="document-title">{title}</p>
-          {available && <p className="muted text-xs">{positionCount(matched)} · {formatMoney(invoice.amountKopecks)}</p>}
-        </div>
-      </div>
-      <div className="invoice-action">
-        {available ? (
-          <>
-            <a className="download-button" href={invoiceUrl} download={invoice.filename}>
-              <Download size={18} aria-hidden="true" /> Скачать счёт PDF
-            </a>
-            <p className="invoice-warning">Учебный счёт. Не предназначен для оплаты.</p>
-          </>
-        ) : (
-          <p className="muted text-xs">
-            {invoice.state === 'preparing'
-              ? 'PDF будет доступен после оформления.'
-              : 'PDF появится после выставления счёта.'}
-          </p>
-        )}
-      </div>
-    </>
-  )
-}
-
-export function InvoiceSummary({ summary, invoice, paymentStatus }: {
-  summary: OrderSummary
-  invoice: Invoice
-  paymentStatus: PaymentStatus
-}) {
-  const { amountKopecks, pending, matched } = summary
+export function InvoiceSummary({ summary, scenario }: { summary: OrderSummary; scenario: Scenario }) {
+  const { amountKopecks, pending } = summary
+  const { stage, invoice, paymentStatus } = scenario
   const { label, icon: PaymentIcon } = paymentLabels[paymentStatus]
-  const hasTotal = amountKopecks !== null
+  const downloadUrl = invoiceDownloadUrl(stage, invoice)
+  const heading = amountKopecks === null ? 'Стоимость' : pending > 0 ? 'Предварительная стоимость' : 'Итоговая стоимость'
 
   return (
     <section className="panel finance-panel" aria-labelledby="finance-heading">
-      <h2 id="finance-heading">Стоимость и счёт</h2>
       <div>
-        <div className="cost-label">
-          {hasTotal && pending === 0 ? 'Итого по предложению' : 'Стоимость подобранных товаров'}
-        </div>
-        <p className={hasTotal ? 'cost-value' : 'cost-value no-cost'}>
-          {hasTotal ? formatMoney(amountKopecks) : 'Пока неизвестна'}
-        </p>
-        <p className="cost-note">
-          {hasTotal
-            ? pending > 0 && 'Предварительно. Итог изменится после оценки товаров, которые ещё подбираются.'
-            : 'Сумма появится после оценки первых позиций.'}
+        <h2 id="finance-heading">{heading}</h2>
+        <p className={amountKopecks === null ? 'cost-value no-cost' : 'cost-value'}>
+          {amountKopecks === null ? 'Пока неизвестна' : formatMoney(amountKopecks)}
         </p>
       </div>
-
       <div className="invoice-block">
         <div className="payment-row">
-          <span>Оплата</span>
+          <span>{paymentStatus === 'unpaid' ? 'Оплатите счёт' : 'Оплата'}</span>
           <span key={paymentStatus} className={'payment-status stage-update ' + paymentStatus}>
             <PaymentIcon size={14} aria-hidden="true" /> {label}
           </span>
         </div>
-        <InvoiceDocument invoice={invoice} matched={matched} />
+        <div className="invoice-action">
+          {downloadUrl ? (
+            <a className="download-button" href={downloadUrl} download>
+              <Download size={18} aria-hidden="true" /> Скачать счёт
+            </a>
+          ) : (
+            <p className="invoice-document">
+              <FileText size={18} aria-hidden="true" />
+              {invoice.state === 'issued' ? `Счёт № ${invoice.number}` : 'Счёт не выставлен'}
+            </p>
+          )}
+        </div>
       </div>
     </section>
   )
