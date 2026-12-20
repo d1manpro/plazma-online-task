@@ -30,3 +30,12 @@ jobs:
           done
           cmp docs/invoice-demo.pdf dist/documents/invoice-demo.pdf
       - run: docker compose build
+      - name: Smoke test the production container
+        run: |
+          docker compose up -d --wait --no-build
+          docker compose exec -T app nginx -t
+          curl -fsS http://127.0.0.1:8080/api/orders/853933/order.json | cmp dist/api/orders/853933/order.json -
+          curl -fsS http://127.0.0.1:8080/documents/invoice-demo.pdf | cmp docs/invoice-demo.pdf -
+      - name: Stop the test container
+        if: always()
+        run: docker compose down
