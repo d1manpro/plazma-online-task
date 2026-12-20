@@ -1,12 +1,16 @@
 import { Layers3 } from 'lucide-react'
 import type { ScenarioOption } from '../../domain/order'
+import { useTheme } from '../../hooks/useTheme'
 import { Dropdown } from '../ui/Dropdown'
+import { ThemeToggle } from '../ui/ThemeToggle'
 
 export function SiteHeader({ options, scenarioId, onScenarioChange }: {
   options?: readonly ScenarioOption[]
   scenarioId?: string
   onScenarioChange: (id: string) => void
 }) {
+  const { theme, toggleTheme } = useTheme()
+
   return (
     <>
       <a className="skip-link" href="#main">К содержанию</a>
@@ -16,9 +20,12 @@ export function SiteHeader({ options, scenarioId, onScenarioChange }: {
             <span className="cabinet-icon"><Layers3 size={21} strokeWidth={2.2} aria-hidden="true" /></span>
             Кабинет покупателя
           </div>
-          <div className="scenario-picker">
-            <Dropdown id="scenario" label="Демо-сценарий" value={scenarioId ?? ''}
-              disabled={!options} options={options ?? []} onChange={onScenarioChange} />
+          <div className="header-actions">
+            <div className="scenario-picker">
+              <Dropdown id="scenario" label="Демо-сценарий" value={scenarioId ?? ''}
+                disabled={!options} options={options ?? []} onChange={onScenarioChange} />
+            </div>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
           </div>
         </div>
       </header>

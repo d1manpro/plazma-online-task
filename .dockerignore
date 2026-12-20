@@ -9,6 +9,8 @@
 !mock-api/**
 !src/
 !src/**
+!public/
+!public/theme-init.js
 !docs/
 !docs/order.json
 !docs/invoice-demo.pdf

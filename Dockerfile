@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src/ src/
+COPY public/ public/
 COPY mock-api/ mock-api/
 COPY docs/order.json docs/invoice-demo.pdf docs/
 
