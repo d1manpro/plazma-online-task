@@ -20,7 +20,7 @@ export default function App() {
   return (
     <>
       <SiteHeader options={data?.options} scenarioId={requestedId ?? scenario?.stage} onScenarioChange={selectScenario} />
-      <main className="frame dashboard" id="main">
+      <main className="frame dashboard" id="main" tabIndex={-1}>
         {data && order && scenario && summary ? (
           <>
             <div className="order-heading">

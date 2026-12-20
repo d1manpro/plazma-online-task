@@ -1,6 +1,6 @@
-import { processingStages } from '../domain/order'
-import type { Invoice, Order, OrderItem, Payer, Scenario, ScenarioOption, Stage } from '../domain/order'
-import { summarize } from '../domain/totals'
+import { processingStages } from '../domain/order.ts'
+import type { Invoice, Order, OrderItem, Payer, Scenario, ScenarioOption, Stage } from '../domain/order.ts'
+import { summarize } from '../domain/totals.ts'
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)

@@ -9,9 +9,9 @@ export function RequestError({ message, retry, context }: { message: string; ret
 
 export function OrderSkeleton() {
   return (
-    <div className="loading-order">
+    <>
       <div className="order-heading">
-        <h1 role="status">Загружаем заявку…</h1>
+        <div role="status"><h1>Загружаем заявку…</h1></div>
         <div className="order-buyer order-buyer-placeholder" aria-hidden="true" />
       </div>
       <div className="order-update" aria-hidden="true" />
@@ -20,6 +20,6 @@ export function OrderSkeleton() {
         <div className="panel skeleton-panel finance-panel" />
       </div>
       <div className="panel skeleton-panel skeleton-details" aria-hidden="true" />
-    </div>
+    </>
   )
 }

@@ -1,13 +1,13 @@
 import { Layers3 } from 'lucide-react'
-import type { ScenarioOption } from '../../domain/order'
+import type { ScenarioOption, Stage } from '../../domain/order'
 import { useTheme } from '../../hooks/useTheme'
 import { Dropdown } from '../ui/Dropdown'
 import { ThemeToggle } from '../ui/ThemeToggle'
 
 export function SiteHeader({ options, scenarioId, onScenarioChange }: {
   options?: readonly ScenarioOption[]
-  scenarioId?: string
-  onScenarioChange: (id: string) => void
+  scenarioId?: Stage
+  onScenarioChange: (id: Stage) => void
 }) {
   const { theme, toggleTheme } = useTheme()
 
@@ -22,8 +22,8 @@ export function SiteHeader({ options, scenarioId, onScenarioChange }: {
           </div>
           <div className="header-actions">
             <div className="scenario-picker">
-              <Dropdown id="scenario" label="Демо-сценарий" value={scenarioId ?? ''}
-                disabled={!options} options={options ?? []} onChange={onScenarioChange} />
+              <Dropdown id="scenario" label="Демо-сценарий" value={scenarioId} options={options ?? []}
+                onChange={onScenarioChange} />
             </div>
             <ThemeToggle theme={theme} onToggle={toggleTheme} />
           </div>

@@ -83,6 +83,9 @@ describe('money and empty data', () => {
     expect(formatMoney(405)).toBe('4,05\u00a0₽')
     expect(formatMoney(13_178_600)).toBe('131\u00a0786\u00a0₽')
   })
+  it('preserves kopecks at the upper limit accepted by the API', () => {
+    expect(formatMoney(Number.MAX_SAFE_INTEGER)).toBe('90\u00a0071\u00a0992\u00a0547\u00a0409,91\u00a0₽')
+  })
   it('distinguishes a zero price from unknown prices', () => {
     expect(summarize([{ ...item, unitPriceKopecks: 0 }]).amountKopecks).toBe(0)
     expect(summarize([]).amountKopecks).toBeNull()

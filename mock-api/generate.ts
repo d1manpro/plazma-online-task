@@ -1,24 +1,28 @@
 import { readFileSync } from 'node:fs'
-import { processingStages } from '../src/domain/order.ts'
+import { isOrder, isScenario } from '../src/api/validation.ts'
+import { demoOrderNumber, processingStages } from '../src/domain/order.ts'
 import type { Order, OrderItem, RequestedItem, PendingItem, Scenario, Stage } from '../src/domain/order.ts'
 import { lineTotal, summarize } from '../src/domain/totals.ts'
 
 type Source = typeof import('../docs/order.json')
 
-function pendingItem({ id, clientName, quantity, unit }: RequestedItem): PendingItem {
-  return { id, clientName, quantity, unit, status: 'pending' }
+function requestedItem({ id, clientName, quantity, unit }: RequestedItem): RequestedItem {
+  return { id, clientName, quantity, unit }
+}
+
+function pendingItem(item: RequestedItem): PendingItem {
+  return { ...requestedItem(item), status: 'pending' }
 }
 
 export function createMockData(root: string) {
   const source: Source = JSON.parse(readFileSync(new URL('docs/order.json', root), 'utf8'))
   const items = source.items.map((row): OrderItem => {
-    const request = pendingItem(row)
-    if (row.status === 'pending') return request
+    if (row.status === 'pending') return pendingItem(row)
     if (row.status !== 'matched' || row.supplierName === null || row.unitPriceKopecks === null) {
       throw new Error(`Invalid teaching data for item ${row.id}`)
     }
     const { supplierName, supplierSku, unitPriceKopecks, shippingEta } = row
-    return { ...request, status: 'matched', supplierName, supplierSku, unitPriceKopecks, shippingEta }
+    return { ...requestedItem(row), status: 'matched', supplierName, supplierSku, unitPriceKopecks, shippingEta }
   })
 
   const { amountKopecks, count, matched } = summarize(items)
@@ -40,6 +44,9 @@ export function createMockData(root: string) {
     completed: { ...awaitingPayment, stage: 'completed', paymentStatus: 'paid' },
   } satisfies Record<Stage, Scenario>
   const order: Order = { number: source.number, payer: source.payer }
+  if (!isOrder(order) || order.number !== demoOrderNumber || !Object.values(scenarios).every(isScenario)) {
+    throw new Error('Generated teaching data does not match the order API contract')
+  }
   return { order, scenarios }
 }
 

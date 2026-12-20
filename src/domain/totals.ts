@@ -1,4 +1,4 @@
-import type { OrderItem } from './order'
+import type { OrderItem } from './order.ts'
 
 export function lineTotal(item: OrderItem): number | null {
   return item.status === 'matched' ? item.unitPriceKopecks * item.quantity : null

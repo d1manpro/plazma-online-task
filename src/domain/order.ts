@@ -1,3 +1,5 @@
+export const demoOrderNumber = '853933'
+
 export interface RequestedItem {
   readonly id: number
   readonly clientName: string
@@ -17,7 +19,7 @@ export type MatchedItem = RequestedItem & {
   readonly shippingEta: string | null
 }
 
-export type UnmatchedItem = RequestedItem & {
+type UnmatchedItem = RequestedItem & {
   readonly status: 'unmatched'
 }
 
@@ -42,7 +44,7 @@ export function stageState(stage: Stage, entry: Stage): 'done' | 'current' | 'fu
 
 export const invoicePath = '/documents/invoice-demo.pdf'
 
-export interface IssuedInvoice {
+interface IssuedInvoice {
   readonly state: 'issued'
   readonly number: string
   readonly amountKopecks: number

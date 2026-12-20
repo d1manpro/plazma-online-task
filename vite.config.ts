@@ -6,6 +6,13 @@ import { mockApi } from './mock-api/vite.ts'
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), mockApi()],
-  server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/docs/*.{md,json,csv}'] } },
+  server: {
+    fs: {
+      deny: [
+        '.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**',
+        '**/docs/**', '**/portfolio/**',
+      ],
+    },
+  },
   test: { maxWorkers: 1 },
 })

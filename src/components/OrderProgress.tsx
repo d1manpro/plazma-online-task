@@ -4,6 +4,9 @@ import type { Stage } from '../domain/order'
 import type { OrderSummary } from '../domain/totals'
 
 export function OrderProgress({ stage, summary }: { stage: Stage; summary: OrderSummary }) {
+  const progressMax = summary.count || 1
+  const progressRatio = summary.matched / progressMax
+
   return (
     <section className="panel progress-panel" aria-labelledby="processing-heading">
       <div className="panel-heading">
@@ -33,9 +36,9 @@ export function OrderProgress({ stage, summary }: { stage: Stage; summary: Order
           <label htmlFor="matched-progress">Подобрано товаров</label>
           <span className="progress-value">{summary.matched} из {summary.count}</span>
         </div>
-        <progress className="sr-only" id="matched-progress" value={summary.matched} max={summary.count || 1} />
+        <progress className="sr-only" id="matched-progress" value={summary.matched} max={progressMax} />
         <div className="progress-track" aria-hidden="true">
-          <div className="progress-fill" style={{ transform: `scaleX(${summary.matched / (summary.count || 1)})` }} />
+          <div className="progress-fill" style={{ transform: `scaleX(${progressRatio})` }} />
         </div>
       </div>
     </section>

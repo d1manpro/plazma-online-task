@@ -6,9 +6,7 @@ export function BuyerDetails({ payer }: { payer: Payer }) {
     <details className="panel buyer-details" id="payer">
       <summary>
         <Building2 size={19} aria-hidden="true" />
-        <span className="buyer-summary">
-          <span className="buyer-label">Реквизиты покупателя</span>
-        </span>
+        <span className="buyer-label">Реквизиты покупателя</span>
         <ChevronDown className="disclosure-icon" size={18} aria-hidden="true" />
       </summary>
       <div className="buyer-content">

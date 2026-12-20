@@ -1,8 +1,8 @@
+import { demoOrderNumber } from '../domain/order'
 import type { Order, Scenario } from '../domain/order'
 import { isOrder, isScenario, isStage, isScenarioList } from './validation'
 
-const orderNumber = '853933'
-const endpoint = (resource: string) => `/api/orders/${orderNumber}/${resource}.json`
+const endpoint = (resource: string) => `/api/orders/${demoOrderNumber}/${resource}.json`
 
 type ErrorKind = 'network' | 'not-found' | 'http' | 'json' | 'schema'
 
@@ -40,7 +40,7 @@ async function get<T>(resource: string, validate: (data: unknown) => data is T, 
 }
 
 export function getOrder(signal: AbortSignal) {
-  return get('order', (value): value is Order => isOrder(value) && value.number === orderNumber, signal)
+  return get('order', (value): value is Order => isOrder(value) && value.number === demoOrderNumber, signal)
 }
 
 export function getScenarioOptions(signal: AbortSignal) {

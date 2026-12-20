@@ -101,10 +101,8 @@ export function OrderItems({ items, summary }: { items: readonly OrderItem[]; su
               </button>
             ))}
           </div>
-          <Dropdown id="item-sort" label="Сортировка" value={sort} options={itemSorts} onChange={(value) => {
-            const option = itemSorts.find(({ id }) => id === value)
-            if (option && option.id !== sort) transitionItems(() => setSort(option.id))
-          }} />
+          <Dropdown id="item-sort" label="Сортировка" value={sort} options={itemSorts}
+            onChange={(value) => transitionItems(() => setSort(value))} />
         </div>
       </div>
 

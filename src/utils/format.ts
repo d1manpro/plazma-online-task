@@ -12,8 +12,15 @@ const rublesWithKopecks = new Intl.NumberFormat('ru-RU', {
 const plurals = new Intl.PluralRules('ru-RU')
 
 export function formatMoney(kopecks: number): string {
-  if (kopecks % 100 === 0) return wholeRubles.format(kopecks / 100)
-  return rublesWithKopecks.format(kopecks / 100)
+  const rubles = Math.trunc(kopecks / 100)
+  const remainder = Math.abs(kopecks % 100)
+  if (remainder === 0) return wholeRubles.format(rubles)
+
+  // Keep the original kopecks even when the fractional ruble value cannot be represented exactly.
+  const fraction = String(remainder).padStart(2, '0')
+  return rublesWithKopecks.formatToParts(rubles)
+    .map((part) => part.type === 'fraction' ? fraction : part.value)
+    .join('')
 }
 
 export function positionCount(count: number): string {

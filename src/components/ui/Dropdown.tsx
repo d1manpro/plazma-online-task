@@ -4,32 +4,31 @@ import { createPortal } from 'react-dom'
 import { Check, ChevronDown } from 'lucide-react'
 import { placeDropdown } from './dropdownPlacement'
 
-interface DropdownProps {
+interface DropdownProps<Value extends string> {
   id: string
   label: string
-  value: string
-  options: readonly { id: string; label: string }[]
-  onChange: (value: string) => void
-  disabled?: boolean
+  value: Value | undefined
+  options: readonly { id: Value; label: string }[]
+  onChange: (value: Value) => void
 }
 
-export function Dropdown({ id, label, value, options, onChange, disabled }: DropdownProps) {
+export function Dropdown<Value extends string>({ id, label, value, options, onChange }: DropdownProps<Value>) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const labelId = `${id}-label`
   const listId = `${id}-list`
   const selectedIndex = options.findIndex((option) => option.id === value)
-  const unavailable = disabled || options.length === 0
+  const unavailable = options.length === 0
   const open = activeIndex !== null && !unavailable
 
   useLayoutEffect(() => {
-    const trigger = triggerRef.current
-    const list = listRef.current
-    if (!open || !trigger || !list) return
+    if (!open) return
     const visual = window.visualViewport
 
     function position() {
+      const trigger = triggerRef.current
+      const list = listRef.current
       if (!trigger || !list) return
       const viewport = {
         left: visual?.offsetLeft ?? 0, top: visual?.offsetTop ?? 0,
