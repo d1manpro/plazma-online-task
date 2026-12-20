@@ -72,7 +72,7 @@ export function InvoiceSummary({ summary, invoice, paymentStatus }: {
       <div className="invoice-block">
         <div className="payment-row">
           <span>Оплата</span>
-          <span className={'payment-status ' + paymentStatus}>
+          <span key={paymentStatus} className={'payment-status stage-update ' + paymentStatus}>
             <PaymentIcon size={14} aria-hidden="true" /> {label}
           </span>
         </div>

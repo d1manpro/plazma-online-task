@@ -36,8 +36,11 @@ export function OrderProgress({ stage, summary }: { stage: Stage; summary: Order
           <label htmlFor="matched-progress">Подобрано</label>
           <span className="progress-value">{summary.matched} из {summary.count}</span>
         </div>
-        <progress id="matched-progress" value={summary.matched} max={summary.count || 1} />
-        <p>{detail.description}</p>
+        <progress className="sr-only" id="matched-progress" value={summary.matched} max={summary.count || 1} />
+        <div className="progress-track" aria-hidden="true">
+          <div className="progress-fill" style={{ transform: `scaleX(${summary.matched / (summary.count || 1)})` }} />
+        </div>
+        <p key={stage} className="stage-update">{detail.description}</p>
       </div>
       <div className="buyer-instruction">
         <Info size={17} aria-hidden="true" />

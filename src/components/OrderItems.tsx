@@ -1,6 +1,10 @@
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Check, Clock3, PackageSearch } from 'lucide-react'
 import type { OrderItem } from '../domain/order'
+import { filterItems, itemSorts, sortItems } from '../domain/itemView'
+import type { ItemFilter, ItemSort } from '../domain/itemView'
+import { SelectField } from './ui/SelectField'
 import { lineTotal } from '../domain/totals'
 import type { OrderSummary } from '../domain/totals'
 import { formatMoney, positionCount } from '../utils/format'
@@ -9,7 +13,7 @@ function ItemRow({ item }: { item: OrderItem }) {
   const sum = lineTotal(item)
   const matched = item.status === 'matched'
   return (
-    <tr role="row">
+    <tr role="row" style={{ viewTransitionName: `order-item-${item.id}` }}>
       <td className="item-index" role="cell"><span className="mobile-label" aria-hidden="true">Позиция</span> {String(item.id).padStart(2, '0')}</td>
       <th className="item-request" role="rowheader" scope="row">
         <span className="mobile-label" aria-hidden="true">Ваш запрос</span>
@@ -50,9 +54,20 @@ const filters = [
   { id: 'pending', label: 'В подборе' },
 ] as const
 
+function transitionItems(update: () => void) {
+  if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    update()
+    return
+  }
+  const transition = document.startViewTransition(() => flushSync(update))
+  // A newer interaction can supersede the animation without cancelling its state update.
+  void transition.ready.catch(() => undefined)
+}
+
 export function OrderItems({ items, summary }: { items: readonly OrderItem[]; summary: OrderSummary }) {
-  const [filter, setFilter] = useState<typeof filters[number]['id']>('all')
-  const visible = filter === 'all' ? items : items.filter((item) => item.status === filter)
+  const [filter, setFilter] = useState<ItemFilter>('all')
+  const [sort, setSort] = useState<ItemSort>('original')
+  const visible = sortItems(filterItems(items, filter), sort)
   const counts = { all: summary.count, matched: summary.matched, pending: summary.pending }
 
   return (
@@ -62,12 +77,19 @@ export function OrderItems({ items, summary }: { items: readonly OrderItem[]; su
           <h2 id="items-heading">Товары в заявке</h2>
           <p className="muted">{positionCount(summary.count)} · подобрано {summary.matched}</p>
         </div>
-        <div className="item-filters" role="group" aria-label="Фильтр товарных позиций">
-          {filters.map(({ id, label }) => (
-            <button key={id} type="button" aria-pressed={id === filter} onClick={() => setFilter(id)}>
-              {label} <span>{counts[id]}</span>
-            </button>
-          ))}
+        <div className="item-controls">
+          <div className="item-filters" role="group" aria-label="Фильтр товарных позиций">
+            {filters.map(({ id, label }) => (
+              <button key={id} type="button" aria-pressed={id === filter}
+                onClick={() => { if (id !== filter) transitionItems(() => setFilter(id)) }}>
+                {label} <span>{counts[id]}</span>
+              </button>
+            ))}
+          </div>
+          <SelectField id="item-sort" label="Сортировка" value={sort} options={itemSorts} onChange={(value) => {
+            const option = itemSorts.find(({ id }) => id === value)
+            if (option && option.id !== sort) transitionItems(() => setSort(option.id))
+          }} />
         </div>
       </div>
 
