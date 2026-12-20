@@ -1,0 +1,13 @@
+/portfolio/
+/node_modules/
+/dist/
+/coverage/
+/report.md
+/.agents/
+/.codex/
+/.aws/
+.env
+.env.*
+*.local
+*.log
+*.tsbuildinfo
