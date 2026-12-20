@@ -1,7 +1,7 @@
 import type { OrderItem } from './order'
 import { lineTotal } from './totals'
 
-export type ItemFilter = 'all' | 'matched' | 'pending'
+export type ItemFilter = 'all' | OrderItem['status']
 
 export const itemSorts = [
   { id: 'original', label: 'Как в заявке' },

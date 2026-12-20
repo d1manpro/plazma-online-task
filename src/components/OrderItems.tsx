@@ -60,12 +60,14 @@ const filters = [
   { id: 'all', label: 'Все' },
   { id: 'matched', label: 'Подобраны' },
   { id: 'pending', label: 'В подборе' },
+  { id: 'unmatched', label: 'Не подобраны' },
 ] as const
 
 const emptyStates: Record<ItemFilter, string> = {
   all: 'В заявке нет позиций.',
   matched: 'Подобранных товаров пока нет.',
   pending: 'Нет позиций в подборе.',
+  unmatched: 'Нет позиций со статусом «Не подобрана».',
 }
 
 function transitionItems(update: () => void) {
@@ -82,7 +84,9 @@ export function OrderItems({ items, summary }: { items: readonly OrderItem[]; su
   const [filter, setFilter] = useState<ItemFilter>('all')
   const [sort, setSort] = useState<ItemSort>('original')
   const visible = sortItems(filterItems(items, filter), sort)
-  const counts = { all: summary.count, matched: summary.matched, pending: summary.pending }
+  const counts: Record<ItemFilter, number> = {
+    all: summary.count, matched: summary.matched, pending: summary.pending, unmatched: summary.unmatched,
+  }
 
   return (
     <section className="panel items-panel" aria-labelledby="items-heading" id="items">

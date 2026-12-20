@@ -351,6 +351,7 @@ button { font: inherit; }
   .timeline li:not(:last-child)::after { top: 14px; left: 34px; right: 5px; }
   .stage-label { font-size: 11px; overflow-wrap: anywhere; }
   .items-header { align-items: flex-start; flex-direction: column; gap: 10px; padding: 14px; }
+  .item-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .item-filters button { min-height: 40px; }
   .item-controls .dropdown { flex-wrap: wrap; }
   .items-table tbody tr { padding: 12px 14px; }
@@ -366,7 +367,7 @@ button { font: inherit; }
   .items-table tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .item-sum { grid-column: 1 / -1; }
   .item-controls { width: 100%; }
-  .item-filters { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+  .item-filters { width: 100%; gap: 2px; }
   .item-filters button { padding-inline: 4px; white-space: normal; font-size: 11px; line-height: 1.2; }
   .item-controls .dropdown { flex-wrap: nowrap; width: 100%; }
   .item-controls .dropdown-trigger { flex: 1; min-width: 0; }
