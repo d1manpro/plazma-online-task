@@ -1,6 +1,14 @@
 **
 !Dockerfile
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!src/
+!src/**
+!docs/
+!docs/order.json
+!docs/invoice-demo.pdf
 !deploy/
 !deploy/nginx.conf
-!dist/
-!dist/**

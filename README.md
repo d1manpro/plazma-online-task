@@ -24,7 +24,8 @@ React отвечает за представление и локальное с�
 | `src/utils/format.ts` | Форматирование сумм и склонение счётчиков |
 | `src/styles/index.css` | Цветовые токены, сетка, адаптивность и состояния интерфейса |
 | `docs/` | ТЗ, исходная заявка, CSV для сверки и оригинальный PDF |
-| `deploy/`, `.github/workflows/` | Nginx и workflow проверки и публикации |
+| `deploy/`, `docker-compose.yml`, `Dockerfile` | Внутренний Nginx, шаблоны reverse proxy, сборка и запуск контейнера |
+| `.github/workflows/ci.yml` | Проверки TypeScript, ESLint, Vitest и сборка приложения и Docker-образа |
 
 Общие цвета, Onest, жёлтый акцент, умеренное скругление и обводки адаптированы из визуального стиля портфолио. В кабинете градиент применяется на кнопке скачивания. Статусы используют текст и пиктограммы в дополнение к цвету.
 
@@ -77,25 +78,94 @@ npm run preview
 
 `npm run build` проверяет типы и генерирует папку `dist/`. `npm run preview` запускает локальную проверку production-сборки. В Vitest покрыты исходный итог, отсутствие цен, арифметика копеек, переходы демонстрационных снимков и доступность счёта.
 
-## Публикация через GitHub Pages
+## Размещение на Debian 12
 
-1. Разместите закоммиченные исходники в ветке `main` выбранного репозитория GitHub. Для открытой проверки обеспечьте публичный доступ к репозиторию и сайту, если тариф и настройки организации позволяют.
-2. В настройках репозитория откройте **Pages → Build and deployment** и выберите **GitHub Actions**.
-3. Перейдите в **Actions → Validate and deploy**, запустите workflow вручную для ветки `main` или отправьте туда коммит. При ошибке прав проверьте настройки Actions и доступ ветки `main` к окружению `github-pages`.
-4. Workflow проверит проект, соберёт `dist/` и опубликует его. Откройте адрес из результата шага deploy или из настроек Pages. Проверьте открытие страницы без авторизации и скачивание счёта в исходном сценарии.
-
-Документация GitHub Pages — https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
-
-### Docker и Nginx
+На новом сервере установите Git, Nginx, Certbot и Docker Engine с плагином Compose. Для Docker используйте официальный APT-репозиторий. На сервере с действующим Docker проверьте наличие плагина командой `docker compose version`.
 
 ```bash
-npm ci
-npm run build
-docker build --tag buyer-dashboard .
-docker run --rm --name buyer-dashboard --memory=3000000000 --memory-swap=3000000000 -p 127.0.0.1:8080:80 buyer-dashboard
+sudo apt update
+sudo apt install -y ca-certificates curl git nginx certbot
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+printf 'Types: deb\nURIs: https://download.docker.com/linux/debian\nSuites: bookworm\nComponents: stable\nArchitectures: %s\nSigned-By: /etc/apt/keyrings/docker.asc\n' "$(dpkg --print-architecture)" |
+  sudo tee /etc/apt/sources.list.d/docker.sources
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker nginx
 ```
 
-Откройте `http://localhost:8080/`. Образ содержит Nginx и готовую папку `dist/`. Для публикации направьте HTTPS-прокси на порт контейнера. При размещении под префиксом прокси должен перенаправить URL без завершающего слеша на URL со слешем и передать его Nginx без префикса. При размещении без контейнера поместите содержимое `dist/` в корень сайта или в нужный подкаталог. HTML обновляется при повторной загрузке, а ресурсы с хешем могут кешироваться.
+Команды Docker ниже предполагают, что пользователь уже имеет доступ к Docker. Для стандартного доступа через root добавляйте `sudo` к командам `docker compose`. Документация установки Docker — https://docs.docker.com/engine/install/debian/
+
+### Запуск приложения
+
+Замените адрес репозитория в команде клонирования своим. Для приложения достаточно Docker, сборка Vite выполняется в отдельной стадии образа.
+
+```bash
+git clone <URL-репозитория> buyer-dashboard
+cd buyer-dashboard
+cp .env.example .env
+docker compose config
+docker compose up -d --build
+docker compose ps
+```
+
+В `.env` задайте `APP_PORT`, если порт 8080 уже занят. Порт приложения публикуется только на `127.0.0.1`. При изменении порта укажите то же значение ниже в `app_port`. Сервис поднимается после перезапуска Docker, проверяет `/healthz` и главную страницу и ротирует журналы. Проверка здоровья показывает состояние контейнера, а политика перезапуска применяется при остановке процесса.
+
+### Внешний Nginx и сертификат
+
+Направьте DNS-записи домена на сервер и откройте входящие TCP-порты 80 и 443. Запись AAAA добавляйте только при доступности сервера по IPv6. Замените значение `domain` своим доменом. Сначала установите HTTP-конфигурацию, которая обслуживает проверку ACME.
+
+```bash
+domain=example.com
+app_port=8080
+sudo install -d -m 0755 /var/www/letsencrypt
+sed "s/example\.com/$domain/g" deploy/nginx/bootstrap.conf |
+  sudo tee /etc/nginx/sites-available/buyer-dashboard.conf
+sudo ln -sfn /etc/nginx/sites-available/buyer-dashboard.conf /etc/nginx/sites-enabled/buyer-dashboard.conf
+sudo nginx -t
+sudo systemctl reload nginx
+sudo certbot certonly --webroot -w /var/www/letsencrypt --cert-name "$domain" -d "$domain"
+```
+
+После получения сертификата установите HTTPS-конфигурацию. HTTP будет перенаправлять запросы на HTTPS, а путь проверки ACME останется доступен по HTTP для продлений.
+
+```bash
+sed -e "s/example\.com/$domain/g" -e "s/127\.0\.0\.1:8080/127.0.0.1:$app_port/" deploy/nginx/site.conf |
+  sudo tee /etc/nginx/sites-available/buyer-dashboard.conf
+sudo nginx -t
+sudo systemctl reload nginx
+printf '#!/bin/sh\nsystemctl reload nginx\n' |
+  sudo tee /etc/letsencrypt/renewal-hooks/deploy/50-reload-nginx
+sudo chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/50-reload-nginx
+sudo systemctl enable --now certbot.timer
+sudo certbot renew --dry-run
+```
+
+Документация webroot и продления — https://eff-certbot.readthedocs.io/en/stable/using.html
+
+### Проверка и эксплуатация
+
+```bash
+docker compose ps
+docker compose exec -T app nginx -t
+curl -fsS "http://127.0.0.1:$app_port/healthz"
+curl -I "http://$domain/"
+curl -fsSI "https://$domain/"
+```
+
+В браузере откройте HTTPS-адрес. В исходном сценарии скачайте счёт и сравните его командой `cmp docs/invoice-demo.pdf /путь/к/скачанному/invoice-demo.pdf`. HTML перепроверяется при повторном обращении, ресурсы с хешем кешируются, а отсутствующие ресурсы возвращают HTTP 404. Контейнер выставляет CSP и другие защитные заголовки. Внешний Nginx добавляет HSTS для HTTPS.
+
+Для обновления подтяните изменения отслеживаемой ветки и пересоберите сервис. `.env` хранится отдельно от Git.
+
+```bash
+git pull --ff-only
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=100 -f app
+```
+
+Команда `docker compose stop` останавливает сервис. Команда `docker compose down` дополнительно удаляет контейнер и сеть проекта.
 
 ## Ограничения
 
