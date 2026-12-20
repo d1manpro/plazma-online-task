@@ -17,7 +17,11 @@ export type MatchedItem = RequestedItem & {
   readonly shippingEta: string | null
 }
 
-export type OrderItem = PendingItem | MatchedItem
+export type UnmatchedItem = RequestedItem & {
+  readonly status: 'unmatched'
+}
+
+export type OrderItem = PendingItem | MatchedItem | UnmatchedItem
 
 export const processingStages = [
   { id: 'created', label: 'Создана' },
@@ -36,7 +40,7 @@ export function stageState(stage: Stage, entry: Stage): 'done' | 'current' | 'fu
   return position === current ? 'current' : 'future'
 }
 
-export const fullInvoicePath = '/documents/invoice-full.pdf'
+export const invoicePath = '/documents/invoice-demo.pdf'
 
 export interface IssuedInvoice {
   readonly state: 'issued'
@@ -47,7 +51,7 @@ export interface IssuedInvoice {
 export type Invoice = { readonly state: 'not-issued' } | IssuedInvoice
 
 export function invoiceDownloadUrl(stage: Stage, invoice: Invoice): string | undefined {
-  return stage === 'awaiting_payment' && invoice.state === 'issued' ? fullInvoicePath : undefined
+  return stage === 'awaiting_payment' && invoice.state === 'issued' ? invoicePath : undefined
 }
 
 export type PaymentStatus = 'not-due' | 'unpaid' | 'paid'

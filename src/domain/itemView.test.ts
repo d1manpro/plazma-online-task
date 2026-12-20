@@ -32,4 +32,13 @@ describe('item view', () => {
     expect(sortItems(filterItems(items, 'matched'), 'price-desc').map(({ id }) => id)).toEqual([7, 8, 6, 5])
     expect(sortItems(filterItems(items, 'pending'), 'sum-asc').map(({ id }) => id)).toEqual([9, 4])
   })
+
+  it('distinguishes unsuccessful results from active sourcing and keeps both after known prices', () => {
+    const finalized = [{ ...request, id: 10, status: 'unmatched' } as const, ...items]
+    expect(filterItems(finalized, 'unmatched').map(({ id }) => id)).toEqual([10])
+    expect(filterItems(finalized, 'pending').map(({ id }) => id)).toEqual([9, 4])
+    expect(sortItems(finalized, 'price-asc').slice(-3).map(({ id }) => id)).toEqual([10, 9, 4])
+    expect(sortItems(finalized, 'sum-desc').slice(-3).map(({ id }) => id)).toEqual([10, 9, 4])
+    expect(sortItems(finalized, 'status').slice(0, 3).map(({ id }) => id)).toEqual([9, 4, 10])
+  })
 })

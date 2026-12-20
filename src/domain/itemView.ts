@@ -28,9 +28,11 @@ function unitPrice(item: OrderItem) {
   return item.status === 'matched' ? item.unitPriceKopecks : null
 }
 
+const statusOrder: Record<OrderItem['status'], number> = { pending: 0, unmatched: 1, matched: 2 }
+
 export function sortItems(items: readonly OrderItem[], sort: ItemSort): readonly OrderItem[] {
   if (sort === 'original') return items
-  if (sort === 'status') return [...items].sort((a, b) => Number(a.status === 'matched') - Number(b.status === 'matched'))
+  if (sort === 'status') return [...items].sort((a, b) => statusOrder[a.status] - statusOrder[b.status])
 
   const amount = sort.startsWith('price') ? unitPrice : lineTotal
   const direction = sort.endsWith('asc') ? 1 : -1

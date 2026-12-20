@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Check, Clock3, PackageSearch } from 'lucide-react'
+import { Check, Clock3, Minus, PackageSearch } from 'lucide-react'
 import type { OrderItem } from '../domain/order'
 import { filterItems, itemSorts, sortItems } from '../domain/itemView'
 import type { ItemFilter, ItemSort } from '../domain/itemView'
@@ -9,9 +9,16 @@ import { lineTotal } from '../domain/totals'
 import type { OrderSummary } from '../domain/totals'
 import { formatMoney, positionCount } from '../utils/format'
 
+const itemStatuses = {
+  matched: { label: 'Подобрано', icon: Check },
+  pending: { label: 'В подборе', icon: Clock3 },
+  unmatched: { label: 'Не подобрана', icon: Minus },
+} satisfies Record<OrderItem['status'], { label: string; icon: typeof Check }>
+
 function ItemRow({ item }: { item: OrderItem }) {
   const sum = lineTotal(item)
   const matched = item.status === 'matched'
+  const { label, icon: StatusIcon } = itemStatuses[item.status]
   return (
     <tr role="row" style={{ viewTransitionName: `order-item-${item.id}` }}>
       <td className="item-index" role="cell"><span className="mobile-label" aria-hidden="true">Позиция</span> {String(item.id).padStart(2, '0')}</td>
@@ -22,10 +29,11 @@ function ItemRow({ item }: { item: OrderItem }) {
       <td className="item-proposal" role="cell">
         <span className="mobile-label" aria-hidden="true">Предложение поставщика</span>
         <span className={'item-status ' + item.status}>
-          {matched ? <Check size={13} aria-hidden="true" /> : <Clock3 size={13} aria-hidden="true" />}
-          {matched ? 'Подобрано' : 'В подборе'}
+          <StatusIcon size={13} aria-hidden="true" />
+          {label}
         </span>
-        <span className="item-name">{matched ? item.supplierName : 'Предложение ещё не сформировано'}</span>
+        {matched && <span className="item-name">{item.supplierName}</span>}
+        {item.status === 'pending' && <span className="item-name">Предложение ещё не сформировано</span>}
         {matched && item.supplierSku && <span className="item-sku">Арт. {item.supplierSku}</span>}
       </td>
       <td className="item-quantity" role="cell">
@@ -34,7 +42,7 @@ function ItemRow({ item }: { item: OrderItem }) {
       </td>
       <td className="item-price" role="cell">
         <span className="mobile-label" aria-hidden="true">Цена за ед.</span>
-        {matched ? formatMoney(item.unitPriceKopecks) : <span className="muted">Неизвестна</span>}
+        {matched ? formatMoney(item.unitPriceKopecks) : <span className="muted">{item.status === 'unmatched' ? 'Нет цены' : 'Неизвестна'}</span>}
       </td>
       <td className="item-sum" role="cell">
         <span className="mobile-label" aria-hidden="true">Сумма</span>
@@ -52,7 +60,15 @@ const filters = [
   { id: 'all', label: 'Все' },
   { id: 'matched', label: 'Подобраны' },
   { id: 'pending', label: 'В подборе' },
+  { id: 'unmatched', label: 'Не подобраны' },
 ] as const
+
+const emptyStates: Record<ItemFilter, string> = {
+  all: 'В заявке нет позиций.',
+  matched: 'Подобранных товаров пока нет.',
+  pending: 'Нет позиций в подборе.',
+  unmatched: 'Нет позиций со статусом «Не подобрана».',
+}
 
 function transitionItems(update: () => void) {
   if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -68,15 +84,12 @@ export function OrderItems({ items, summary }: { items: readonly OrderItem[]; su
   const [filter, setFilter] = useState<ItemFilter>('all')
   const [sort, setSort] = useState<ItemSort>('original')
   const visible = sortItems(filterItems(items, filter), sort)
-  const counts = { all: summary.count, matched: summary.matched, pending: summary.pending }
+  const counts = { ...summary, all: summary.count }
 
   return (
     <section className="panel items-panel" aria-labelledby="items-heading" id="items">
       <div className="items-header">
-        <div>
-          <h2 id="items-heading">Товары в заявке</h2>
-          <p className="muted">{positionCount(summary.count)} · подобрано {summary.matched}</p>
-        </div>
+        <h2 id="items-heading">Товары в заявке</h2>
         <div className="item-controls">
           <div className="item-filters" role="group" aria-label="Фильтр товарных позиций">
             {filters.map(({ id, label }) => (
@@ -114,7 +127,7 @@ export function OrderItems({ items, summary }: { items: readonly OrderItem[]; su
       ) : (
         <div className="empty-items">
           <PackageSearch size={25} aria-hidden="true" />
-          <p>{filter === 'matched' ? 'Подобранных товаров пока нет.' : 'Все позиции уже подобраны.'}</p>
+          <p>{emptyStates[filter]}</p>
         </div>
       )}
 

@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src/ src/
 COPY mock-api/ mock-api/
-COPY docs/order.json docs/
+COPY docs/order.json docs/invoice-demo.pdf docs/
 
 RUN npm run build
 

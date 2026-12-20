@@ -11,5 +11,6 @@
 !src/**
 !docs/
 !docs/order.json
+!docs/invoice-demo.pdf
 !deploy/
 !deploy/nginx.conf

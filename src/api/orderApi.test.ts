@@ -71,6 +71,22 @@ describe('order API', () => {
     await expect(getScenario('awaiting_payment', signal)).rejects.toMatchObject({ kind: 'schema' })
   })
 
+  it.each([
+    ['created', 'unmatched'], ['in_progress', 'unmatched'], ['awaiting_payment', 'pending'], ['completed', 'pending'],
+  ] as const)('rejects an inconsistent item state on %s', async (stage, status) => {
+    const data = JSON.parse(files.get(`api/orders/853933/scenarios/${stage}.json`) ?? '')
+    data.items[9].status = status
+    mock(JSON.stringify(data))
+    await expect(getScenario(stage, signal)).rejects.toMatchObject({ kind: 'schema' })
+  })
+
+  it('rejects a price on a finalized unmatched item', async () => {
+    const data = JSON.parse(files.get('api/orders/853933/scenarios/completed.json') ?? '')
+    data.items[9].unitPriceKopecks = 0
+    mock(JSON.stringify(data))
+    await expect(getScenario('completed', signal)).rejects.toMatchObject({ kind: 'schema' })
+  })
+
   it('rejects obsolete scenario ids and incomplete scenario lists', async () => {
     mock('[{"id":"created","label":"Создана"}]')
     await expect(getScenarioOptions(signal)).rejects.toMatchObject({ kind: 'schema' })

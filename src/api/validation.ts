@@ -26,7 +26,8 @@ function payer(value: unknown): value is Payer {
 
 function item(value: unknown): value is OrderItem {
   if (!record(value) || !integer(value.id, 1) || !integer(value.quantity, 1) || !text(value.clientName) || !text(value.unit)) return false
-  if (value.status === 'pending') return !('unitPriceKopecks' in value)
+  if (value.status === 'pending' || value.status === 'unmatched') return !('unitPriceKopecks' in value) && !('supplierName' in value) &&
+      !('supplierSku' in value) && !('shippingEta' in value)
   return value.status === 'matched' && text(value.supplierName) && optionalText(value.supplierSku) &&
     optionalText(value.shippingEta) && integer(value.unitPriceKopecks, 0) &&
     Number.isSafeInteger(value.quantity * value.unitPriceKopecks)
@@ -46,11 +47,11 @@ export function isScenario(value: unknown): value is Scenario {
       !value.items.every(item) || !invoice(value.invoice)) return false
   const items: OrderItem[] = value.items
   if (items.length === 0 || new Set(items.map(({ id }) => id)).size !== items.length) return false
-  const { amountKopecks, matched, pending } = summarize(items)
+  const { amountKopecks, matched, pending, unmatched } = summarize(items)
   switch (value.stage) {
     case 'created':
     case 'in_progress':
-      return value.invoice.state === 'not-issued' && value.paymentStatus === 'not-due' &&
+      return unmatched === 0 && value.invoice.state === 'not-issued' && value.paymentStatus === 'not-due' &&
         (value.stage === 'created' ? matched === 0 : matched > 0 && pending > 0 && Number.isSafeInteger(amountKopecks))
     case 'awaiting_payment':
     case 'completed':

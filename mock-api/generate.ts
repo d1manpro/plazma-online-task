@@ -28,15 +28,11 @@ export function createMockData(root: string) {
     throw new Error('Teaching data and invoice metadata disagree')
   }
 
-  const fullItems = items.map((item) => item.status === 'matched' ? item : ({
-    ...item, status: 'matched',
-    supplierName: 'Тройник ПВХ переходной DN160/110, 45°',
-    supplierSku: 'SIM-010', unitPriceKopecks: 145000, shippingEta: '5–7 рабочих дней после оплаты',
-  } as const))
-  const { amountKopecks: fullAmount } = summarize(fullItems)
-  if (fullAmount === null) throw new Error('Missing full proposal amount')
-  const invoice = { state: 'issued', number: `${source.invoice.number}-FULL`, amountKopecks: fullAmount } as const
-  const awaitingPayment = { stage: 'awaiting_payment', items: fullItems, invoice, paymentStatus: 'unpaid' } as const
+  const finalizedItems = items.map((item): OrderItem => item.status === 'pending'
+    ? { ...item, status: 'unmatched' }
+    : item)
+  const invoice = { state: 'issued', number: source.invoice.number, amountKopecks } as const
+  const awaitingPayment = { stage: 'awaiting_payment', items: finalizedItems, invoice, paymentStatus: 'unpaid' } as const
   const scenarios = {
     created: { stage: 'created', items: items.map(pendingItem), invoice: { state: 'not-issued' }, paymentStatus: 'not-due' },
     in_progress: { stage: 'in_progress', items, invoice: { state: 'not-issued' }, paymentStatus: 'not-due' },
