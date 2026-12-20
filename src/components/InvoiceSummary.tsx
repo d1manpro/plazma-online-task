@@ -5,7 +5,7 @@ import type { OrderSummary } from '../domain/totals'
 import { formatMoney } from '../utils/format'
 
 const paymentLabels = {
-  'not-due': { label: 'Не ожидается', icon: CircleMinus },
+  'not-due': { label: 'После подбора товаров', icon: CircleMinus },
   unpaid: { label: 'Ожидает оплаты', icon: Clock3 },
   paid: { label: 'Оплачено', icon: CircleCheck },
 } satisfies Record<PaymentStatus, { label: string; icon: typeof Clock3 }>
