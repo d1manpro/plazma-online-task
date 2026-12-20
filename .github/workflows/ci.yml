@@ -23,4 +23,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Verify Mock API build files
+        run: |
+          for file in order scenarios scenarios/received scenarios/accepted scenarios/offered; do
+            test -s "dist/api/orders/853933/$file.json" || exit 1
+          done
       - run: docker compose build
